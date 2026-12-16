@@ -1,10 +1,14 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+
+const whatsappUrl =
+  "https://wa.me/6285792377222?text=Hi%20Agro%20Coco%20Nusantara%2C%20I%20want%20order%20copra.";
 
 const siteStyles = String.raw`:root {
   --green: #104631;
@@ -35,7 +39,7 @@ button { cursor: pointer; }
 button, a { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid rgba(241, 90, 36, .65); outline-offset: 3px; }
 img { display: block; max-width: 100%; }
-main { width: 100%; overflow: hidden; }
+main { width: 100%; overflow-x: clip; overflow-y: visible; }
 .section-container { width: min(var(--max-width), calc(100% - 64px)); margin-inline: auto; }
 
 
@@ -63,11 +67,12 @@ main { width: 100%; overflow: hidden; }
 .nav-links { display: flex; align-items: center; justify-content: center; gap: 34px; }
 .nav-links a { position: relative; color: #26342d; font-size: 14px; font-weight: 600; transition: color .25s ease; }
 .nav-links a::after { content: ''; position: absolute; left: 0; bottom: -8px; width: 0; height: 2px; background: var(--orange); transition: width .25s ease; }
-.nav-links a:hover, .nav-links a:first-child { color: var(--orange); }
-.nav-links a:hover::after { width: 100%; }
+.nav-links a:hover, .nav-links a.active { color: var(--orange); }
+.nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
 .nav-cta { padding: 13px 23px; border-radius: 10px; color: #fff; background: var(--orange); font-size: 14px; font-weight: 700; box-shadow: 0 7px 18px rgba(241,90,36,.18); transition: transform .25s ease, box-shadow .25s ease; }
 .nav-cta:hover { transform: translateY(-3px); box-shadow: 0 11px 24px rgba(241,90,36,.27); }
 .menu-toggle { display: none; border: 0; background: transparent; color: var(--green); font-size: 26px; }
+.mobile-nav-cta { display: none; }
 
 /* SHARED */
 .eyebrow { display: inline-flex; align-items: center; width: fit-content; padding: 8px 15px; border-radius: 30px; background: var(--orange-soft); color: var(--orange); font-size: 11px; font-weight: 800; letter-spacing: .35px; }
@@ -124,15 +129,24 @@ h1, h2, h3, p { margin-top: 0; }
 .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .product-card { position: relative; isolation: isolate; height: 430px; overflow: hidden; border-radius: 23px; background: #93401f; box-shadow: 0 12px 28px rgba(48,35,25,.09); outline: none; }
 .product-card:focus-visible { box-shadow: 0 0 0 4px rgba(241,90,36,.3); }
+.product-card-link { display: block; min-width: 0; color: inherit; text-decoration: none; border-radius: 23px; }
+.product-card-link .product-card { cursor: pointer; }
+.product-card-link:focus-visible { outline: 3px solid rgba(241,90,36,.65); outline-offset: 4px; }
+.product-card-link:focus-visible .product-extra { max-height: 230px; margin: 0 0 16px; opacity: 1; transform: translateY(0); }
+.product-card-link:focus-visible .product-overlay { background: linear-gradient(to top, rgba(39,14,7,.94), rgba(39,14,7,.42) 65%, rgba(39,14,7,.04)); }
 .product-image { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; padding: 22px; object-fit: contain; object-position: center; transition: transform .75s cubic-bezier(.2,.8,.2,1); }
 .product-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 28px; color: #fff; background: linear-gradient(to top, rgba(39,14,7,.82), rgba(39,14,7,.12) 55%, transparent 80%); transition: background .45s ease; }
 .product-number { display: inline-flex; align-items: center; justify-content: center; width: 39px; height: 39px; margin-bottom: 13px; border-radius: 50%; color: var(--orange); background: #fff; font-size: 14px; font-weight: 800; }
 .product-overlay h3 { margin: 0 0 15px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: clamp(21px, 2vw, 27px); font-weight: 800; line-height: 1.2; }
 .product-extra { width: 100%; max-height: 0; margin: 0; opacity: 0; overflow: hidden; transform: translateY(13px); transition: max-height .55s ease, opacity .35s ease, transform .4s ease, margin .4s ease; }
 .product-description { margin: 0; color: rgba(255,255,255,.95); font-size: 15px; line-height: 1.6; }
+.product-view-details { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 17px; border-radius: 999px; color: #fff; background: var(--orange); font-size: 13px; font-weight: 800; letter-spacing: .1px; box-shadow: 0 7px 16px rgba(241,90,36,.20); transition: background .25s ease, transform .25s ease, box-shadow .25s ease; }
+.product-view-details span { display: inline-block; font-size: 17px; line-height: 1; transition: transform .25s ease; }
+.product-card:hover .product-view-details, .product-card:focus-visible .product-view-details { background: #dc4c1b; box-shadow: 0 9px 18px rgba(241,90,36,.25); }
+.product-card:hover .product-view-details span, .product-card:focus-visible .product-view-details span { transform: translateX(4px); }
 .product-grade { display: inline-flex; align-items: center; gap: 9px; flex: 0 0 auto; margin-top: 0; padding: 9px 15px; border: 1px solid rgba(255,255,255,.22); border-radius: 30px; color: #fff; background: rgba(255,255,255,.2); backdrop-filter: blur(8px); font-size: 13px; font-weight: 700; transition: background .35s ease, border-color .35s ease; }
 .grade-dot { width: 10px; height: 10px; border-radius: 50%; background: #45d39a; }
-.product-card:hover .product-extra, .product-card:focus-visible .product-extra { max-height: 180px; margin: 0 0 16px; opacity: 1; transform: translateY(0); }
+.product-card:hover .product-extra, .product-card:focus-visible .product-extra { max-height: 230px; margin: 0 0 16px; opacity: 1; transform: translateY(0); }
 .product-card:hover .product-image, .product-card:focus-visible .product-image { transform: scale(1.035); }
 .product-card:hover .product-overlay, .product-card:focus-visible .product-overlay { background: linear-gradient(to top, rgba(39,14,7,.94), rgba(39,14,7,.42) 65%, rgba(39,14,7,.04)); }
 .product-card:hover .product-grade, .product-card:focus-visible .product-grade { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.42); }
@@ -608,10 +622,57 @@ h1, h2, h3, p { margin-top: 0; }
   .logo { width: 158px; }
   .menu-toggle { display: block; margin-left: auto; }
   .nav-cta { display: none; }
-  .nav-links { position: absolute; top: 68px; left: 0; right: 0; display: none; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 22px 18px; background: #fff; border-bottom: 1px solid #eee; box-shadow: 0 12px 20px rgba(0,0,0,.06); }
+  /* Compact dropdown menu: keep the CTA close to the navigation links. */
+  .navbar.menu-open { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nav-links {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 99;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    height: auto;
+    max-height: calc(100vh - 68px);
+    max-height: calc(100dvh - 68px);
+    min-height: 0;
+    padding: 14px 28px 18px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: #fff;
+    border-bottom: 1px solid #eee;
+    box-shadow: 0 12px 20px rgba(0,0,0,.06);
+  }
   .nav-links.active { display: flex; }
-  .nav-links a { padding: 13px 4px; }
+  .nav-links a:not(.mobile-nav-cta) {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 0;
+    color: #26342d;
+    font-size: 17px;
+    font-weight: 650;
+  }
   .nav-links a::after { display: none; }
+  .nav-links .mobile-nav-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    padding: 12px 18px;
+    border-radius: 11px;
+    color: #fff;
+    background: var(--orange);
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: 0 7px 18px rgba(241,90,36,.20);
+  }
+  .nav-links .mobile-nav-cta:active { background: #dc4c1b; }
   .hero { grid-template-columns: 1fr; gap: 0; padding-top: 55px; padding-bottom: 25px; }
   .hero-content h1 { font-size: clamp(39px, 10vw, 54px); letter-spacing: -1.8px; }
   .hero-content > p { font-size: 15px; }
@@ -639,7 +700,7 @@ h1, h2, h3, p { margin-top: 0; }
   .product-card { height: 470px; }
   .product-overlay { padding: 25px; }
   .product-overlay h3 { font-size: 25px; }
-  .product-card:hover .product-extra, .product-card:focus-visible .product-extra { max-height: 190px; }
+  .product-card:hover .product-extra, .product-card:focus-visible .product-extra { max-height: 230px; }
   .product-note { text-align: center; font-size: 13px; }
   .process { padding-bottom: 60px; }
   .process-heading { align-items: flex-end; }
@@ -672,7 +733,7 @@ h1, h2, h3, p { margin-top: 0; }
 }
 
 @media (hover: none) {
-  .product-card:active .product-extra { max-height: 190px; margin-bottom: 16px; opacity: 1; transform: translateY(0); }
+  .product-card:active .product-extra { max-height: 230px; margin-bottom: 16px; opacity: 1; transform: translateY(0); }
   .product-card:active .product-overlay { background: linear-gradient(to top, rgba(39,14,7,.94), rgba(39,14,7,.42) 65%, rgba(39,14,7,.04)); }
 }
 
@@ -911,25 +972,177 @@ h1, h2, h3, p { margin-top: 0; }
   .contact-services { max-width: 760px; }
 }
 @media (max-width: 560px) {
-  .contact-container { padding: 0 20px 34px; }
-  .contact-content { padding-top: 25px; }
-  .contact-content .eyebrow { margin-bottom: 15px; }
-  .contact-content h2 { font-size: clamp(30px, 8vw, 39px); letter-spacing: -.9px; }
-  .contact-content > p { font-size: 14px; line-height: 1.55; }
-  .contact-services { grid-template-columns: 1fr; gap: 14px; margin-bottom: 24px; }
-  .contact-service { font-size: 14px; }
+  /* Keep the contact section compact and balanced on phones. */
+  .contact-container {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0 20px 42px;
+  }
+  .contact-visual {
+    width: 100%;
+    height: clamp(250px, 56vw, 300px);
+    min-height: 0;
+    max-height: 300px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .contact-person {
+    width: 100%;
+    height: 100%;
+    max-width: 440px;
+    max-height: 300px;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+  .contact-content { max-width: 100%; padding: 18px 0 0; }
+  .contact-content .eyebrow { display: inline-flex; margin-bottom: 15px; padding: 10px 20px; }
+  .contact-content h2 {
+    margin-bottom: 14px;
+    font-size: clamp(30px, 7.2vw, 38px);
+    line-height: 1.12;
+    letter-spacing: -1px;
+  }
+  .contact-content > p { margin-bottom: 22px; font-size: 15px; line-height: 1.55; }
+  .contact-services { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 22px; }
+  .contact-service { gap: 13px; font-size: 15px; line-height: 1.2; }
   .contact-service + .contact-service { border-left: 0; padding-left: 0; }
-  .contact-service-icon { width: 46px; height: 46px; flex-basis: 46px; }
-  .contact-actions { flex-direction: column; align-items: stretch; gap: 11px; }
-  .contact-btn { width: 100%; min-height: 52px; font-size: 14px; white-space: normal; }
+  .contact-service-icon { width: 48px; height: 48px; flex-basis: 48px; }
+  .contact-service-icon svg { width: 27px; height: 27px; }
+  .contact-actions { width: 100%; flex-direction: column; align-items: stretch; gap: 10px; }
+  .contact-btn { width: 100%; min-height: 54px; padding: 0 16px; border-radius: 13px; font-size: 14px; white-space: normal; }
 }
 
+
+/* FINAL PHONE CONTACT LAYOUT — image fills the content width cleanly */
+@media (max-width: 560px) {
+  .global.section-container {
+    margin-bottom: 24px;
+  }
+
+  .contact-container {
+    width: min(calc(100% - 36px), 480px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 22px 0 36px;
+  }
+
+  .contact-visual {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0 auto 22px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #ffe4d8 0%, #fff4ed 100%);
+  }
+
+  .contact-person {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    max-height: none;
+    object-fit: contain;
+    object-position: center;
+    border-radius: inherit;
+  }
+
+  .contact-content {
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .contact-content .eyebrow {
+    margin: 0 0 14px;
+    padding: 9px 17px;
+    font-size: 12px;
+  }
+
+  .contact-content h2 {
+    margin: 0 0 13px;
+    font-size: clamp(29px, 7.4vw, 36px);
+    line-height: 1.12;
+    letter-spacing: -.9px;
+  }
+
+  .contact-content > p {
+    max-width: 100%;
+    margin: 0 0 21px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .contact-services {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    margin: 0 0 22px;
+  }
+
+  .contact-service {
+    gap: 13px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  .contact-service + .contact-service {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .contact-service-icon {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+
+  .contact-service-icon svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .contact-actions {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .contact-btn {
+    width: 100%;
+    min-height: 54px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    white-space: normal;
+  }
+}
+
+
+/* MOBILE CONTACT IMAGE — align artwork to the same left edge as the copy */
+@media (max-width: 560px) {
+  .contact-visual {
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
+  .contact-person {
+    transform: translateX(-12%);
+    object-position: left center;
+  }
+}
 
 `;
 
 const products = [
   {
     id: "01",
+    href: "/premium",
     name: "Edible (Premium)",
     grade: "Premium Grade",
     image: "/Gambar/Edible.png",
@@ -938,6 +1151,7 @@ const products = [
   },
   {
     id: "02",
+    href: "/reguler",
     name: "Reguler",
     grade: "Standard Grade",
     image: "/Gambar/Reguler.png",
@@ -946,6 +1160,7 @@ const products = [
   },
   {
     id: "03",
+    href: "/asalan",
     name: "Asalan",
     grade: "Mixed Grade",
     image: "/Gambar/Asalan.png",
@@ -1052,6 +1267,37 @@ const processes = [
 export default function Home() {
   const processRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
+
+  // Keep the navigation highlight aligned with the section currently in view.
+  useEffect(() => {
+    const sectionIds = ["home", "about", "products", "process", "contact"];
+
+    const updateActiveSection = () => {
+      const activationPoint = Math.min(window.innerHeight * 0.35, 260);
+      let currentSection = "home";
+
+      for (const id of sectionIds) {
+        const section = document.getElementById(id);
+        if (section && section.getBoundingClientRect().top <= activationPoint) {
+          currentSection = id;
+        }
+      }
+
+      setActiveSection((previous) =>
+        previous === currentSection ? previous : currentSection,
+      );
+    };
+
+    updateActiveSection();
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    window.addEventListener("resize", updateActiveSection);
+
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("resize", updateActiveSection);
+    };
+  }, []);
 
   const scrollProcess = (direction: number) => {
     const container = processRef.current;
@@ -1109,7 +1355,7 @@ export default function Home() {
     <main>
       <style>{siteStyles}</style>
       {/* NAVIGATION */}
-      <header className="navbar">
+      <header className={`navbar ${menuOpen ? "menu-open" : ""}`}>
         <div className="nav-container">
           <a
             href="#home"
@@ -1136,24 +1382,71 @@ export default function Home() {
           </button>
 
           <nav className={`nav-links ${menuOpen ? "active" : ""}`}>
-            <a href="#home" onClick={closeMenu}>
+            <a
+              href="#home"
+              onClick={closeMenu}
+              className={activeSection === "home" ? "active" : undefined}
+              aria-current={activeSection === "home" ? "location" : undefined}
+            >
               Home
             </a>
-            <a href="#about" onClick={closeMenu}>
+            <a
+              href="#about"
+              onClick={closeMenu}
+              className={activeSection === "about" ? "active" : undefined}
+              aria-current={activeSection === "about" ? "location" : undefined}
+            >
               About Us
             </a>
-            <a href="#products" onClick={closeMenu}>
+            <a
+              href="#products"
+              onClick={closeMenu}
+              className={activeSection === "products" ? "active" : undefined}
+              aria-current={
+                activeSection === "products" ? "location" : undefined
+              }
+            >
               Products
             </a>
-            <a href="#process" onClick={closeMenu}>
+            <a
+              href="#process"
+              onClick={closeMenu}
+              className={activeSection === "process" ? "active" : undefined}
+              aria-current={
+                activeSection === "process" ? "location" : undefined
+              }
+            >
               Process
             </a>
-            <a href="#contact" onClick={closeMenu}>
+            <a
+              href="#contact"
+              onClick={closeMenu}
+              className={activeSection === "contact" ? "active" : undefined}
+              aria-current={
+                activeSection === "contact" ? "location" : undefined
+              }
+            >
               Contact
+            </a>
+            <a
+              href={whatsappUrl}
+              className="mobile-nav-cta"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={closeMenu}
+              aria-label="Get a quote via WhatsApp"
+            >
+              Get a Quote
             </a>
           </nav>
 
-          <a href="#contact" className="nav-cta">
+          <a
+            href={whatsappUrl}
+            className="nav-cta"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Get a quote via WhatsApp"
+          >
             Get a Quote
           </a>
         </div>
@@ -1260,35 +1553,40 @@ export default function Home() {
 
         <div className="product-grid">
           {products.map((product) => (
-            <article
+            <a
               key={product.id}
-              className="product-card"
-              tabIndex={0}
-              aria-label={`${product.name}. Hover or focus to see product description.`}
+              href={product.href}
+              className="product-card-link"
+              aria-label={`Open ${product.name} product details`}
             >
-              <img
-                src={product.image}
-                alt={product.name}
-                className="product-image"
-              />
+              <article className="product-card">
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  className="product-image"
+                />
 
-              <div className="product-overlay">
-                <span className="product-number">{product.id}</span>
+                <div className="product-overlay">
+                  <span className="product-number">{product.id}</span>
 
-                <h3>{product.name}</h3>
+                  <h3>{product.name}</h3>
 
-                {/* DESCRIPTION: HIDDEN UNTIL HOVER */}
-                <div className="product-extra">
-                  <p className="product-description">{product.description}</p>
+                  {/* DESCRIPTION: HIDDEN UNTIL HOVER */}
+                  <div className="product-extra">
+                    <p className="product-description">{product.description}</p>
+                    <span className="product-view-details" aria-hidden="true">
+                      View Details <span aria-hidden="true">→</span>
+                    </span>
+                  </div>
+
+                  {/* GRADE STAYS AT THE BOTTOM */}
+                  <div className="product-grade">
+                    <span className="grade-dot" />
+                    {product.grade}
+                  </div>
                 </div>
-
-                {/* GRADE STAYS AT THE BOTTOM */}
-                <div className="product-grade">
-                  <span className="grade-dot" />
-                  {product.grade}
-                </div>
-              </div>
-            </article>
+              </article>
+            </a>
           ))}
         </div>
 
@@ -1484,7 +1782,7 @@ export default function Home() {
 
             <div className="contact-actions">
               <a
-                href="https://wa.me/628xxxxxxxxxx"
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="contact-btn contact-btn-primary"
@@ -1544,9 +1842,9 @@ export default function Home() {
 
           <div className="footer-column">
             <h3>Our Products</h3>
-            <a href="#products">Edible</a>
-            <a href="#products">Reguler</a>
-            <a href="#products">Asalan</a>
+            <a href="/premium">Edible (Premium)</a>
+            <a href="/reguler">Reguler</a>
+            <a href="/asalan">Asalan</a>
           </div>
 
           <div className="footer-column footer-contact-column">
@@ -1562,11 +1860,18 @@ export default function Home() {
                 </svg>
                 <span>agrococonusanara@gmail.com</span>
               </a>
-              <a className="footer-contact-item" href="tel:+628656569565">
+              <a
+                className="footer-contact-item"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with Agro Coco Nusantara on WhatsApp"
+              >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 3.5 4.8 4.7c-1.1.6-1.5 2-.9 3.2 2.5 5.1 6.6 9.2 11.7 11.7 1.2.6 2.6.2 3.2-.9l1.2-2.2-4.4-2.5-1.7 1.8a14 14 0 0 1-5.7-5.7l1.8-1.7L7 3.5Z" />
+                  <path d="M20.3 11.7a8.3 8.3 0 0 1-12.2 7.4L4 20l1-3.9a8.3 8.3 0 1 1 15.3-4.4Z" />
+                  <path d="M9 8.3c.2-.5.5-.5.8-.5h.5c.2 0 .3.1.4.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.2.2-.2.3-.1.5.5.9 1.2 1.6 2.1 2.1.2.1.4.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.2.3.4 0 .3-.2 1-.7 1.3-.5.4-1.1.5-1.8.3-1.1-.3-2.3-.9-3.4-2-1.1-1-1.8-2.2-2.1-3.2-.2-.8 0-1.5.5-2Z" />
                 </svg>
-                <span>+62 86-5656-9565</span>
+                <span>+62 857-9237-7222 · WhatsApp</span>
               </a>
               <div className="footer-contact-item">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
